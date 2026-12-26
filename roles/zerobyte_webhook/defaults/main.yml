@@ -1,0 +1,9 @@
+---
+zerobyte_webhook_port: 9500
+
+zerobyte_webhook_listen_address: 127.0.0.1
+
+zerobyte_webhook_allowed_roots:
+  - /srv/docker
+
+zerobyte_webhook_enabled: true

@@ -1,0 +1,15 @@
+---
+common_packages:
+  - curl
+  - wget
+  - git
+  - jq
+  - gettext-base
+  - gnupg
+  - rsync
+  - bash-completion
+  - htop
+  - lsof
+  - bind9-dnsutils
+  - mtr-tiny
+  - ca-certificates

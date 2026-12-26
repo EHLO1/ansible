@@ -1,0 +1,12 @@
+---
+- name: Configure Netbird VPS
+  hosts: localhost
+  connection: local
+  become: true
+
+  vars:
+    zerobyte_webhook_allowed_roots:
+      - /etc/komodo/repos
+
+  roles:
+    - common
