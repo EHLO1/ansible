@@ -1,0 +1,67 @@
+---
+- name: Validate Zerobyte Webhook Secret
+  ansible.builtin.assert:
+    that:
+      - zerobyte_webhook_secret is defined
+      - zerobyte_webhook_secret is string
+      - zerobyte_webhook_secret | trim | length > 0
+    fail_msg: Zerobyte webhook secret must be provided.
+    quiet: true
+
+- name: Install the 'webhook' Package
+  ansible.builtin.apt:
+    name: webhook
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Create Zerobyte Webhook Directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0750'
+  loop:
+    - /usr/local/libexec/webhook
+    - /etc/webhook
+
+- name: Install Docker Compose Zerobyte Webhook Script
+  ansible.builtin.template:
+    src: docker-compose-hook.sh.j2
+    dest: /usr/local/libexec/webhook/docker-compose-hook.sh
+    owner: root
+    group: root
+    mode: '0750'
+    validate: /usr/bin/bash -n %s
+
+- name: Install Zerobyte Webhook Configuration File
+  ansible.builtin.template:
+    src: zerobyte-hooks.json.j2
+    dest: /etc/webhook/zerobyte.json
+    owner: root
+    group: root
+    mode: '0600'
+    validate: /usr/bin/python3 -m json.tool %s
+  no_log: true
+  diff: false
+  notify: Restart Zerobyte Webhook
+
+
+- name: Install Zerobyte Webhook Service File
+  ansible.builtin.template:
+    src: zerobyte-webhook.service.j2
+    dest: /etc/systemd/system/zerobyte-webhook.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Restart Zerobyte Webhook
+
+- name: Apply Pending Zerobyte Webhook Changes
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure Zerobyte Webhook is Running and Persists Reboots
+  ansible.builtin.systemd_service:
+    name: zerobyte-webhook.service
+    state: started
+    enabled: true

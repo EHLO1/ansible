@@ -1,12 +1,12 @@
 ---
-- name: Configure Netbird VPS
+- name: Configure NetBird VPS
   hosts: localhost
   connection: local
   become: true
 
   vars:
-    zerobyte_webhook_allowed_roots:
-      - /etc/komodo/repos
+    zerobyte_hook_secret: "{{ lookup('ansible.builtin.env', 'ZEROBYTE_WEBHOOK_SECRET') }}"
 
   roles:
     - common
+    - zerobyte_webhook

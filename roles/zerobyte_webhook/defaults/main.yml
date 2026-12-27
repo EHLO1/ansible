@@ -1,9 +1,14 @@
 ---
+# Required variables (read from environment ZEROBYTE_WEBHOOK_SECRET)
+# zerobyte_webhook_secret: string
+
 zerobyte_webhook_port: 9500
 
 zerobyte_webhook_listen_address: 127.0.0.1
 
-zerobyte_webhook_allowed_roots:
+zerobyte_webhook_allowed_root_dirs:
   - /srv/docker
+  - /etc/komodo/repos
+  - /etc/komodo/repos/app-stacks
 
 zerobyte_webhook_enabled: true
