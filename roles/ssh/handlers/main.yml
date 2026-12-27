@@ -1,0 +1,17 @@
+---
+- name: Restart SSH Socket
+  ansible.builtin.systemd_service:
+    name: ssh.socket
+    state: restarted
+    daemon_reload: true
+  when: ssh_socket_status.stdout == 'active'
+  listen: Apply SSH Configuration
+
+- name: Restart Active SSH Service
+  ansible.builtin.systemd_service:
+    name: ssh.service
+    state: restarted
+  when:
+    - "'ssh.service' in ansible_facts.services"
+    - ansible_facts.services['ssh.service'].state == 'running'
+  listen: Apply SSH Configuration

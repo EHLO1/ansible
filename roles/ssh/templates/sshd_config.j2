@@ -1,0 +1,61 @@
+# {{ ansible_managed }}
+
+# Supported Host Keys
+HostKey /etc/ssh/ssh_host_ed25519_key
+HostKey /etc/ssh/ssh_host_rsa_key
+HostKey /etc/ssh/ssh_host_ecdsa_key
+
+# Ciphers and Key Exchange
+{% if ssh_kex_algorithms | length > 0 %}
+KexAlgorithms {{ ssh_kex_algorithms | join(',') }}
+{% endif %}
+{% if ssh_ciphers | length > 0 %}
+Ciphers {{ ssh_ciphers | join(',') }}
+{% endif %}
+{% if ssh_macs | length > 0 %}
+MACs {{ ssh_macs | join(',') }}
+{% endif %}
+
+# SSH Listen Settings
+Port {{ ssh_port }}
+AddressFamily any
+ListenAddress {{ ssh_listen_address }}
+
+# Logging
+LogLevel VERBOSE
+Subsystem sftp internal-sftp -f AUTHPRIV -l INFO
+
+# Authentication
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+KbdInteractiveAuthentication no
+UsePAM yes
+PermitRootLogin no
+PasswordAuthentication no
+PermitEmptyPasswords no
+HostbasedAuthentication no
+IgnoreRhosts yes
+
+# Login Attempts
+LoginGraceTime {{ ssh_login_grace_time }}
+MaxAuthTries {{ ssh_max_auth_tries }}
+MaxSessions {{ ssh_max_sessions }}
+
+# Additional Settings
+AllowAgentForwarding {{ ssh_allow_agent_forwarding | ternary('yes', 'no') }}
+AllowTcpForwarding {{ ssh_allow_tcp_forwarding | ternary('yes', 'no') }}
+AllowStreamLocalForwarding no
+GatewayPorts no
+X11Forwarding no
+PrintMotd no
+TCPKeepAlive no
+PermitUserEnvironment no
+Compression yes
+ClientAliveInterval 15
+ClientAliveCountMax 3
+UseDNS {{ ssh_use_dns | ternary('yes', 'no') }}
+MaxStartups 10:30:60
+PermitTunnel no
+
+# Authorization
+AllowGroups {{ ssh_allow_groups | join(' ') }}

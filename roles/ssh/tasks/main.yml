@@ -1,0 +1,58 @@
+---
+- name: Validate SSH Configuration Variables
+  ansible.builtin.assert:
+    that:
+      - ssh_port is integer
+      - ssh_port >= 1
+      - ssh_port <= 65535
+      - ssh_login_grace_time is integer
+      - ssh_login_grace_time > 0
+      - ssh_max_auth_tries is integer
+      - ssh_max_auth_tries > 0
+      - ssh_max_sessions is integer
+      - ssh_max_sessions > 0
+      - ssh_allow_agent_forwarding is boolean
+      - ssh_allow_tcp_forwarding is boolean
+      - ssh_use_dns is boolean
+      - ssh_allow_groups is sequence
+      - ssh_allow_groups is not string
+      - ssh_allow_groups is not mapping
+      - ssh_allow_groups | length > 0
+    fail_msg: Invalid SSH configuration variables
+    quiet: true
+
+- name: Install OpenSSH Server
+  ansible.builtin.apt:
+    name: openssh-server
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Verify Authorized SSH Groups Exist
+  ansible.builtin.getent:
+    database: group
+    key: "{{ item }}"
+    fail_key: true
+  loop: "{{ ssh_allow_groups }}"
+
+- name: Gather Service Facts
+  ansible.builtin.service_facts:
+
+- name: Determine SSH Socket Activation Status
+  ansible.builtin.command:
+    cmd: systemctl is-active ssh.socket
+  register: ssh_socket_status
+  changed_when: false
+  failed_when: ssh_socket_status.rc not in [0, 3, 4]
+  check_mode: false
+
+- name: Install SSH Server Configuration
+  ansible.builtin.template:
+    src: sshd_config.j2
+    dest: /etc/ssh/sshd_config
+    owner: root
+    group: root
+    mode: '0600'
+    backup: true
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Apply SSH Configuration

@@ -5,8 +5,20 @@
   become: true
 
   vars:
+    ssh_port: 11022
+
+    ssh_allow_groups:
+      - sshusers
+    
     zerobyte_hook_secret: "{{ lookup('ansible.builtin.env', 'ZEROBYTE_WEBHOOK_SECRET') }}"
 
   roles:
     - common
+    - users
+    - firewalld
+    - ssh
+    - docker
+    - komodo_periphery
+    - beszel_agent
+    - zerobyte_agent
     - zerobyte_webhook
