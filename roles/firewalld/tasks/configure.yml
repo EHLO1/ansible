@@ -1,0 +1,26 @@
+---
+- name: Determine Firewalld Command
+  ansible.builtin.set_fact:
+    firewalld_command: >-
+      {{
+        'firewall-cmd'
+        if (ansible_facts.services['firewalld.service'].state
+            | default('stopped')) == 'running'
+        else 'firewall-offline-cmd'
+      }}
+
+- name: Retrieve Current Default Firewall Zone
+  ansible.builtin.command:
+    argv:
+      - "{{ firewalld_command }}"
+      - --get-default-zone
+  register: firewalld_current_zone
+  changed_when: false
+  check_mode: false
+
+- name: Set Default Firewall Zone
+  ansible.builtin.command:
+    argv:
+      - "{{ firewalld_command }}"
+      - "--set-default-zone={{ firewalld_default_zone }}"
+  when: firewalld_current_zone.stdout != firewalld_default_zone

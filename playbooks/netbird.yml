@@ -5,6 +5,8 @@
   become: true
 
   vars:
+    ssh_port: 11022
+    
     users_groups:
       - name: deploy
         gid: 1000
@@ -20,9 +22,24 @@
         shell: /bin/bash
         password_hash: "{{ lookup('ansible.builtin.env', 'NETBIRD_DEPLOY_PASSWORD_HASH'), default=undef() }}"
         authorized_keys:
-          - "{{ lookup('ansible.builtin.env', 'NETBIRD_DEPLOY_SSH_KEY'), default=undef() }}"
+          - "{{ lookup('ansible.builtin.env', 'NETBIRD_DEPLOY_SSH_PUBKEY'), default=undef() }}"
 
-    ssh_port: 11022
+    firewalld_rules:
+      - service: dhcpv6-client
+      - service: http
+      - service: https
+      - port: 3478/udp
+      - rich_rule: >-
+          rule family="ipv4"
+          source address="{{ lookup('ansible.builtin.env', 'NETBIRD_SSH_MNGMT_IP4'), default=undef() }}/32"
+          port port="{{ ssh_port }}" protocol="tcp"
+          accept
+      - service: ssh
+        state: disabled
+      - interface: wt0
+        zone: trusted
+        permanent: true
+        immediate: false
 
     ssh_allow_groups:
       - sshusers

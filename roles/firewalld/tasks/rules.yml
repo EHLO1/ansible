@@ -1,0 +1,17 @@
+---
+- name: Configure Firewall Rules
+  ansible.posix.firewalld:
+    zone: "{{ item.zone | default(firewalld_default_zone) }}"
+    service: "{{ item.service | default(omit) }}"
+    port: "{{ item.port | default(omit) }}"
+    protocol: "{{ item.protocol | default(omit) }}"
+    interface: "{{ item.interface | default(omit) }}"
+    source: "{{ item.source | default(omit) }}"
+    rich_rule: "{{ item.rich_rule | default(omit) }}"
+    masquerade: "{{ item.masquerade | default(omit) }}"
+    forward: "{{ item.forward | default(omit) }}"
+    state: "{{ item.state | default('enabled') }}"
+    permanent: "{{ item.permanent | default(true) }}"
+    immediate: "{{ item.immediate | default(true) }}"
+    offline: true
+  loop: "{{ firewalld_rules }}"

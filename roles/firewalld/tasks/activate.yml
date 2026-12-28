@@ -1,0 +1,43 @@
+---
+- name: Validate Permanent Firewalld Configuration
+  ansible.builtin.command:
+    cmd: firewall-offline-cmd --check-config
+  changed_when: false
+  when: >-
+    (ansible_facts.services['firewalld.service'].state
+    | default('stopped')) != 'running'
+
+- name: Check UFW Status
+  ansible.builtin.command:
+    cmd: ufw status
+  environment:
+    LC_ALL: C
+  register: firewalld_ufw_status
+  changed_when: false
+  check_mode: false
+  when:
+    - firewalld_disable_ufw
+    - "'ufw' in ansible_facts.packages"
+
+- name: Disable Active UFW Configuration
+  ansible.builtin.command:
+    cmd: ufw --force disable
+  when:
+    - firewalld_disable_ufw
+    - "'ufw' in ansible_facts.packages"
+    - "'Status: active' in firewalld_ufw_status.stdout"
+
+- name: Disable UFW Service
+  ansible.builtin.systemd_service:
+    name: ufw.service
+    enabled: false
+    state: stopped
+  when:
+    - firewalld_disable_ufw
+    - "'ufw.service' in ansible_facts.services"
+
+- name: Ensure Firewalld is Running and Persists Reboots
+  ansible.builtin.systemd_service:
+    name: firewalld.service
+    enabled: true
+    state: started

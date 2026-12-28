@@ -1,0 +1,9 @@
+---
+# Default Firewall Zone
+firewalld_default_zone: public
+
+# Manage UFW Migration
+firewalld_disable_ufw: true
+
+# Firewall Rules
+firewalld_rules: []

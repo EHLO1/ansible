@@ -1,0 +1,15 @@
+---
+- name: Validate Firewall Configuration
+  ansible.builtin.import_tasks: validate.yml
+
+- name: Install Firewalld
+  ansible.builtin.import_tasks: install.yml
+
+- name: Configure Firewalld
+  ansible.builtin.import_tasks: configure.yml
+
+- name: Configure Firewall Rules
+  ansible.builtin.import_tasks: rules.yml
+
+- name: Activate Firewalld
+  ansible.builtin.import_tasks: activate.yml

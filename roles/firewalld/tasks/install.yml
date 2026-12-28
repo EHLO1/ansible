@@ -1,0 +1,18 @@
+---
+- name: Install Firewalld and Dependencies
+  ansible.builtin.apt:
+    name:
+      - firewalld
+      - python3-firewall
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+    policy_rc_d: 101
+    fail_on_autoremove: true
+
+- name: Gather Installed Package Facts
+  ansible.builtin.package_facts:
+    manager: auto
+
+- name: Gather Service Facts
+  ansible.builtin.service_facts:

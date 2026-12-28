@@ -1,0 +1,35 @@
+---
+- name: Validate Firewalld Configuration
+  ansible.builtin.assert:
+    that:
+      - firewalld_default_zone is string
+      - firewalld_default_zone | length > 0
+      - firewalld_rules is sequence
+      - firewalld_rules is not string
+      - firewalld_rules is not mapping
+    quiet: true
+
+- name: Validate Firewall Rules
+  ansible.builtin.assert:
+    that:
+      - item is mapping
+      - item.state | default('enabled') in ['enabled', 'disabled']
+      - >-
+        item.permanent | default(true)
+        or item.immediate | default(true)
+      - >-
+        item.keys()
+        | intersect([
+            'service',
+            'port',
+            'protocol',
+            'interface',
+            'source',
+            'rich_rule',
+            'masquerade',
+            'forward'
+          ])
+        | length == 1
+    fail_msg: "Invalid firewall rule: {{ item }}"
+    quiet: true
+  loop: "{{ firewalld_rules }}"
