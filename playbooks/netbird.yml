@@ -43,6 +43,19 @@
 
     ssh_allow_groups:
       - sshusers
+
+    crowdsec_lapi_port: 18080
+    crowdsec_metrics_port: 6060
+    crowdsec_bouncer: true
+    crowdsec_collections:
+      - crowdsecurity/linux
+      - crowdsecurity/sshd
+      - crowdsecurity/caddy
+    crowdsec_caddy_globs:
+      - /srv/docker/netbird/caddy/data/caddy/logs/*.json
+    # Enable only after verifying NetBird ACLs for the monitoring peer.
+    crowdsec_overlay_metrics: true
+    crowdsec_overlay_lapi: true
     
     zerobyte_hook_secret: "{{ lookup('ansible.builtin.env', 'ZEROBYTE_WEBHOOK_SECRET') }}"
 

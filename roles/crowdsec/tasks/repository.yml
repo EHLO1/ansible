@@ -1,0 +1,24 @@
+---
+- name: Install CrowdSec Repository Dependencies
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - python3-debian
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Configure CrowdSec APT Repository
+  ansible.builtin.deb822_repository:
+    name: crowdsec
+    types:
+      - deb
+    uris:
+      - https://packagecloud.io/crowdsec/crowdsec/any
+    suites:
+      - any
+    components:
+      - main
+    signed_by: https://packagecloud.io/crowdsec/crowdsec/gpgkey
+    state: present
+  register: crowdsec_repo

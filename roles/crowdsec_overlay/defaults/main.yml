@@ -1,0 +1,5 @@
+---
+crowdsec_overlay_metrics: true
+crowdsec_overlay_lapi: false
+crowdsec_overlay_metrics_port: 16060
+crowdsec_overlay_lapi_port: 18081

@@ -1,0 +1,50 @@
+---
+- name: Install and Bind Socket Proxy to wt0
+  ansible.builtin.template:
+    src: "proxy.{{ item }}.j2"
+    dest: "/etc/systemd/system/crowdsec-{{ proxy.name }}-nb.{{ item }}"
+    mode: '0644'
+    backup: true
+  loop: [service, socket]
+  register: cs_units
+
+- name: Remove any Legacy Boot Target Link
+  ansible.builtin.file:
+    path: "/etc/systemd/system/sockets.target.wants/crowdsec-{{ proxy.name }}-nb.socket"
+    state: absent
+  register: cs_boot_link
+
+- name: Start Listener When wt0 is Available
+  ansible.builtin.copy:
+    dest: "/etc/udev/rules.d/90-crowdsec-{{ proxy.name }}-nb.rules"
+    mode: '0644'
+    content: |
+      ACTION=="add", SUBSYSTEM=="net", KERNEL=="wt0", TAG+="systemd", ENV{SYSTEMD_WANTS}+="crowdsec-{{ proxy.name }}-nb.socket"
+  register: cs_udev
+
+- name: Load Device Rule
+  ansible.builtin.command: udevadm control --reload-rules
+  when: cs_udev.changed
+
+- name: Reload Systemd Daemon Units
+  ansible.builtin.systemd_service:
+    daemon_reload: true
+  when: cs_units.changed or cs_boot_link.changed
+
+- name: Stop Old Listener and Proxy on Changes
+  ansible.builtin.systemd_service:
+    name: "crowdsec-{{ proxy.name }}-nb.{{ item }}"
+    state: stopped
+  loop: [socket, service]
+  when: cs_units.changed or cs_boot_link.changed
+
+- name: Check for Existing wt0
+  ansible.builtin.stat:
+    path: /sys/class/net/wt0
+  register: cs_wt0
+
+- name: Start Socket on Existing wt0
+  ansible.builtin.systemd_service:
+    name: "crowdsec-{{ proxy.name }}-nb.socket"
+    state: started
+  when: cs_wt0.stat.exists

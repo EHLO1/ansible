@@ -1,0 +1,65 @@
+---
+- name: Configure CrowdSec Package Sources
+  ansible.builtin.import_tasks: repository.yml
+  when: crowdsec_manage_repository
+
+- name: Install CrowdSec Engine
+  ansible.builtin.apt:
+    name: crowdsec
+    state: present
+    policy_rc_d: 101
+    update_cache: true
+    cache_valid_time: "{{ 0 if crowdsec_repo.changed | default(false) else 3600 }}"
+  register: cs_install
+
+- name: Set Loopback Endpoints and Keep Package-Generated Credentials
+  ansible.builtin.copy:
+    dest: "/etc/crowdsec/{{ item.file }}"
+    owner: root
+    group: root
+    mode: '0600'
+    backup: true
+    content: "{{ item.data | to_nice_yaml(indent=2) }}"
+  diff: false
+  loop:
+    - file: config.yaml.local
+      data:
+        api:
+          server:
+            listen_uri: "127.0.0.1:{{ crowdsec_lapi_port }}"
+        prometheus:
+          enabled: true
+          level: full
+          listen_addr: 127.0.0.1
+          listen_port: "{{ crowdsec_metrics_port | int }}"
+    - file: local_api_credentials.yaml.local
+      data:
+        url: "http://127.0.0.1:{{ crowdsec_lapi_port }}"
+  register: cs_config
+
+- name: Install Detection Content and Configure Inputs
+  ansible.builtin.import_tasks: detection.yml
+
+- name: Check Engine Configuration
+  ansible.builtin.command: crowdsec -t
+  changed_when: false
+
+- name: Apply Engine Configuration
+  ansible.builtin.systemd_service:
+    name: crowdsec.service
+    enabled: true
+    state: >-
+      {{ 'restarted' if cs_install.changed or cs_config.changed or cs_hub.changed
+         or cs_caddy.changed or cs_journal.changed else 'started' }}
+
+- name: Check Local Machine Authentication
+  ansible.builtin.command: cscli lapi status
+  register: cs_status
+  until: cs_status.rc == 0
+  retries: 10
+  delay: 2
+  changed_when: false
+
+- name: Configure nftables Enforcement
+  ansible.builtin.import_tasks: bouncer.yml
+  when: crowdsec_bouncer

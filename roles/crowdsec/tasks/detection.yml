@@ -1,0 +1,49 @@
+---
+- name: Configure CrowdSec Hubs
+  ansible.builtin.command:
+    argv: [cscli, "{{ item.kind }}", install, "{{ item.name }}"]
+  args:
+    creates: "/etc/crowdsec/{{ item.path }}"
+  loop: "{{ lookup('template', 'hub.yml.j2') | from_yaml | default([], true) }}"
+  register: cs_hub
+
+- name: Ensure Acquisition Directory Exists
+  ansible.builtin.file:
+    path: /etc/crowdsec/acquis.d
+    state: directory
+    mode: '0755'
+
+- name: Configure Caddy JSON Log Collection
+  ansible.builtin.copy:
+    dest: /etc/crowdsec/acquis.d/caddy.yaml
+    content: "{{ {'filenames': crowdsec_caddy_globs, 'labels': {'type':'caddy'}} | to_nice_yaml }}"
+    mode: '0644'
+    backup: true
+  when: crowdsec_caddy_globs | length > 0
+  register: cs_caddy
+
+- name: Find Existing SSH Log Inputs Outside This Role's Journal File
+  ansible.builtin.shell: |
+    for f in /etc/crowdsec/acquis.yaml /etc/crowdsec/acquis.d/*.yaml /etc/crowdsec/acquis.d/*.yml; do
+      [ -f "$f" ] || continue
+      [ "$f" != /etc/crowdsec/acquis.d/ansible-ssh.yaml ] || continue
+      if grep -Eq '^[^#]*(_SYSTEMD_UNIT=ssh(d)?\.service|SYSLOG_IDENTIFIER=sshd|/var/log/auth\.log)' "$f"; then
+        echo "$f"
+      fi
+    done
+  changed_when: false
+  check_mode: false
+  register: cs_existing_ssh
+
+- name: Add SSH Journal Input Only if an SSH or Auth Log Input was not Found
+  ansible.builtin.copy:
+    dest: /etc/crowdsec/acquis.d/ansible-ssh.yaml
+    mode: '0644'
+    content: |
+      source: journalctl
+      journalctl_filter:
+        - "_SYSTEMD_UNIT=ssh.service"
+      labels:
+        type: syslog
+  when: crowdsec_ssh_journal and cs_existing_ssh.stdout | length == 0
+  register: cs_journal

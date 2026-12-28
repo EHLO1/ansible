@@ -1,0 +1,10 @@
+{% for name in crowdsec_collections %}
+- kind: collections
+  name: {{ name }}
+  path: collections/{{ name | basename }}.yaml
+{% endfor %}
+{% for name in crowdsec_parsers %}
+- kind: parsers
+  name: {{ name }}
+  path: parsers/*/{{ name | basename }}.yaml
+{% endfor %}

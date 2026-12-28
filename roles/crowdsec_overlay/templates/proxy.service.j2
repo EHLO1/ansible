@@ -1,0 +1,9 @@
+[Unit]
+Description=Forward Netbird {{ proxy.name }} to CrowdSec
+PartOf=crowdsec-{{ proxy.name }}-nb.socket
+After=crowdsec-{{ proxy.name }}-nb.socket
+
+[Service]
+ExecStart=/usr/lib/systemd/systemd-socket-proxyd 127.0.0.1:{{ proxy.backend }}
+NoNewPrivileges=yes
+PrivateTmp=yes

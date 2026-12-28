@@ -1,0 +1,18 @@
+---
+crowdsec_manage_repository: true
+
+crowdsec_lapi_port: 18080
+crowdsec_metrics_port: 6060
+
+crowdsec_bouncer: true
+
+crowdsec_collections:
+  - crowdsecurity/linux
+  - crowdsecurity/sshd
+
+crowdsec_parsers:
+  - crowdsecurity/whitelists
+
+crowdsec_caddy_globs: []
+
+crowdsec_ssh_journal: true

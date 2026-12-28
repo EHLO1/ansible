@@ -1,0 +1,31 @@
+---
+- name: Install nftables Bouncer
+  ansible.builtin.apt:
+    name: crowdsec-firewall-bouncer-nftables
+    state: present
+    policy_rc_d: 101
+  register: cs_bouncer_pkg
+
+- name: Override API Endpoint and Hooks, but Retain Local Key
+  ansible.builtin.copy:
+    dest: /etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml.local
+    owner: root
+    group: root
+    mode: '0600'
+    backup: true
+    content: |
+      mode: nftables
+      api_url: http://127.0.0.1:{{ crowdsec_lapi_port }}/
+      nftables_hooks:
+        - input
+        - forward
+      prometheus:
+        enabled: false
+  diff: false
+  register: cs_bouncer_config
+
+- name: Apply Bouncer Configuration
+  ansible.builtin.systemd_service:
+    name: crowdsec-firewall-bouncer.service
+    enabled: true
+    state: "{{ 'restarted' if cs_bouncer_pkg.changed or cs_bouncer_config.changed else 'started' }}"

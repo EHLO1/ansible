@@ -1,0 +1,7 @@
+[Unit]
+Description=CrowdSec {{ proxy.name }} on Netbird
+
+[Socket]
+BindToDevice=wt0
+ListenStream=0.0.0.0:{{ proxy.listener }}
+Accept=no

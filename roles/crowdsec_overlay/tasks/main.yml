@@ -1,0 +1,29 @@
+---
+- name: Ensure Socket Proxy Capability is Available
+  ansible.builtin.stat:
+    path: /usr/lib/systemd/systemd-socket-proxyd
+  register: cs_proxy
+
+- name: Check Required Config Variables
+  ansible.builtin.assert:
+    that:
+      - cs_proxy.stat.exists
+      - crowdsec_metrics_port is defined
+      - crowdsec_lapi_port is defined
+      - crowdsec_overlay_metrics is boolean
+      - crowdsec_overlay_lapi is boolean
+
+- name: Configure Socket Proxies
+  ansible.builtin.include_tasks: proxy.yml
+  loop:
+    - name: metrics
+      enabled: "{{ crowdsec_overlay_metrics }}"
+      listener: "{{ crowdsec_overlay_metrics_port }}"
+      backend: "{{ crowdsec_metrics_port }}"
+    - name: lapi
+      enabled: "{{ crowdsec_overlay_lapi }}"
+      listener: "{{ crowdsec_overlay_lapi_port }}"
+      backend: "{{ crowdsec_lapi_port }}"
+  loop_control:
+    loop_var: proxy
+  when: proxy.enabled
