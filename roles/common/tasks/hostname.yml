@@ -1,0 +1,12 @@
+---
+- name: Configure System Hostname
+  ansible.builtin.hostname:
+    name: "{{ common_hostname }}"
+    use: systemd
+
+- name: Configure Local Hostname Resolution
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s+'
+    line: "127.0.1.1 {{ common_hostname }}"
+    state: present

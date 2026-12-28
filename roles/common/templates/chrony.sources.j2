@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+
+{% for source in common_chrony_sources %}
+{{ source.type | default('server') }} {{ source.name }}{{ ' iburst' if source.iburst | default(true) else '' }}{{ ' nts' if source.nts | default(false) else '' }}{{ ' prefer' if source.prefer | default(false) else '' }}
+{% endfor %}

@@ -4,7 +4,7 @@
   connection: local
   become: true
 
-  vars:
+  vars:    
     ssh_port: 11022
     
     users_groups:

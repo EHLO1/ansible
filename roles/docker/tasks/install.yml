@@ -40,6 +40,24 @@
     state: present
   register: docker_repository
 
+- name: Gather Installed Package Facts
+  ansible.builtin.package_facts:
+    manager: apt
+
+- name: Remove Conflicting and/or Legacy Docker Packages
+  ansible.builtin.apt:
+    name: "{{ docker_installed_conflicts }}"
+    state: absent
+    purge: true
+    autoremove: false
+  vars:
+    docker_installed_conflicts: >-
+      {{
+        docker_conflicting_packages
+        | intersect(ansible_facts.packages.keys() | list)
+      }}
+  when: docker_installed_conflicts | length > 0
+
 - name: Install Docker Packages
   ansible.builtin.apt:
     name: "{{ docker_packages }}"

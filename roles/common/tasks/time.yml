@@ -1,0 +1,43 @@
+---
+- name: Install Chrony
+  ansible.builtin.apt:
+    name: chrony
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ensure Chrony Sources Directory Exists
+  ansible.builtin.file:
+    path: /etc/chrony/sources.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Check for Ubuntu Default Chrony Sources
+  ansible.builtin.stat:
+    path: /etc/chrony/sources.d/ubuntu-ntp-pools.sources
+  register: common_chrony_ubuntu_sources
+
+- name: Remove Preferred Status from Ubuntu NTP Pools
+  ansible.builtin.replace:
+    path: /etc/chrony/sources.d/ubuntu-ntp-pools.sources
+    regexp: '^([ \t]*pool[ \t]+[1-4]\.ntp\.ubuntu\.com\b[^\n]*?)[ \t]+prefer\b'
+    replace: '\1'
+  when: common_chrony_ubuntu_sources.stat.exists
+  notify: Reload Chrony Sources
+
+- name: Configure Additional Chrony Sources
+  ansible.builtin.template:
+    src: chrony.sources.j2
+    dest: /etc/chrony/sources.d/ansible.sources
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reload Chrony Sources
+
+- name: Ensure Chrony is Running and Persists Reboots
+  ansible.builtin.systemd_service:
+    name: chrony.service
+    state: started
+    enabled: true

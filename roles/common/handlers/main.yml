@@ -1,0 +1,4 @@
+---
+- name: Reload Chrony Sources
+  ansible.builtin.command:
+    cmd: chronyc reload sources

@@ -1,0 +1,18 @@
+---
+- name: Check for Cloud-init Configuration Directory
+  ansible.builtin.stat:
+    path: /etc/cloud
+  register: common_cloud_init
+
+- name: Disable Cloud-init
+  ansible.builtin.file:
+    path: /etc/cloud/cloud-init.disabled
+    state: touch
+    owner: root
+    group: root
+    mode: '0644'
+    access_time: preserve
+    modification_time: preserve
+  when:
+    - common_cloud_init.stat.isdir | default(false)
+    - common_disable_cloud_init

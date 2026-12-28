@@ -1,4 +1,21 @@
 ---
+# Hostname Configuration
+common_preserve_hostname: true
+common_hostname: ""
+
+# Time Synchronization
+common_manage_time: true
+common_chrony_sources:
+  - type: server
+    name: time.cloudflare.com
+    iburst: true
+    nts: true
+    prefer: true
+
+# Cloud-init Configuration
+common_disable_cloud_init: false
+
+# Packages to Install
 common_packages:
   - curl
   - wget

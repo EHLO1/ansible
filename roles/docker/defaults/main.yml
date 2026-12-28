@@ -1,4 +1,15 @@
 ---
+# Conflicting Packages
+docker_conflicting_packages:
+  - docker.io
+  - docker-compose
+  - docker-compose-v2
+  - docker-doc
+  - docker-buildx
+  - podman-docker
+  - containerd
+  - runc
+
 # Docker Packages
 docker_packages:
   - docker-ce
