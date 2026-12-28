@@ -1,0 +1,82 @@
+---
+- name: Determine SSH Socket Status
+  ansible.builtin.command:
+    cmd: systemctl is-active ssh.socket
+  register: ssh_socket_status
+  changed_when: false
+  failed_when: ssh_socket_status.rc not in [0, 3, 4]
+  check_mode: false
+
+- name: Check Whether SSH Socket Unit Exists
+  ansible.builtin.command:
+    cmd: systemctl show ssh.socket --property=LoadState --value
+  register: ssh_socket_unit
+  changed_when: false
+  check_mode: false
+
+- name: Verify SSH Socket Activation is Available
+  ansible.builtin.assert:
+    that:
+      - ssh_socket_unit.stdout == 'loaded'
+    fail_msg: SSH socket activation is unavailable on this host.
+    quiet: true
+  when: ssh_use_systemd_sockets
+
+- name: Configure Traditional SSH Service Activation
+  when: not ssh_use_systemd_sockets
+  block:
+    - name: Enable SSH Service at Boot
+      ansible.builtin.systemd_service:
+        name: ssh.service
+        enabled: true
+
+    - name: Remove Legacy Ubuntu SSH Socket Configuration
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - /etc/systemd/system/ssh.service.d/00-socket.conf
+        - /etc/systemd/system/ssh.socket.d/addresses.conf
+      register: ssh_legacy_socket_config
+
+    - name: Disable SSH Socket Activation
+      ansible.builtin.systemd_service:
+        name: ssh.socket
+        enabled: false
+        state: stopped
+        daemon_reload: "{{ ssh_legacy_socket_config.changed }}"
+      when: ssh_socket_unit.stdout == 'loaded'
+
+    - name: Ensure SSH Service is Running
+      ansible.builtin.systemd_service:
+        name: ssh.service
+        enabled: true
+        state: >-
+          {{
+            'restarted'
+            if ssh_socket_status.stdout == 'active'
+            or ssh_legacy_socket_config.changed
+            else 'started'
+          }}
+        daemon_reload: "{{ ssh_legacy_socket_config.changed }}"
+
+- name: Configure SSH Socket Activation
+  when: ssh_use_systemd_sockets
+  block:
+    - name: Disable Independent SSH Service Startup
+      ansible.builtin.systemd_service:
+        name: ssh.service
+        enabled: false
+
+    - name: Stop Standalone SSH Service Before Switching
+      ansible.builtin.systemd_service:
+        name: ssh.service
+        state: stopped
+      when: ssh_socket_status.stdout != 'active'
+
+    - name: Enable SSH Socket Activation
+      ansible.builtin.systemd_service:
+        name: ssh.socket
+        enabled: true
+        state: started
+        daemon_reload: "{{ ssh_socket_status.stdout != 'active' }}"
