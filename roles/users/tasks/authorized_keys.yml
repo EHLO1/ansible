@@ -1,0 +1,26 @@
+---
+# Example: Provide Pubkey Files
+# authorized_keys:
+#   - "{{ lookup('file', 'keys/desktop.pub') }}"
+#   - "{{ lookup('file', 'keys/macbook.pub') }}"
+
+# Example: Provide Pubkeys Directly
+# authorized_keys:
+#   - "ssh-ed25519 AAAA... desktop"
+#   - "ssh-ed25519 AAAA... macbook"
+
+- name: Configure SSH Authorized Keys
+  ansible.posix.authorized_key:
+    user: "{{ item.name }}"
+    key: "{{ item.authorized_keys | join('\n') }}"
+    state: present
+    manage_dir: true
+    exclusive: "{{ item.authorized_keys_exclusive | default(false) }}"
+  loop: "{{ users_accounts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when:
+    - item.state | default('present') == 'present'
+    - item.authorized_keys is defined
+    - item.authorized_keys | length > 0
+  no_log: true

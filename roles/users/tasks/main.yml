@@ -1,0 +1,18 @@
+---
+- name: Validate User and Group Configuration
+  ansible.builtin.import_tasks: validate.yml
+
+- name: Configure Groups
+  ansible.builtin.import_tasks: groups.yml
+
+- name: Configure User Accounts
+  ansible.builtin.import_tasks: accounts.yml
+
+- name: Configure Sudo Privileges
+  ansible.builtin.import_tasks: sudo.yml
+
+- name: Configure SSH Authorized Keys
+  ansible.builtin.import_tasks: authorized_keys.yml
+
+- name: Remove Decommissioned Accounts and Groups
+  ansible.builtin.import_tasks: cleanup.yml

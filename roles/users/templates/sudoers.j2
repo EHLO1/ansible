@@ -1,0 +1,2 @@
+# {{ ansible_managed }}
+{{ item.name }} ALL=(root) NOPASSWD: {{ item.sudo_commands | default(['ALL']) | join(', ') }}

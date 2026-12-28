@@ -1,0 +1,49 @@
+---
+# Example: Unrestricted Passwordless sudo
+# - name: ansible
+#   system: true
+#   sudo_nopasswd: true
+
+# Example: Scoped Passwordless sudo
+# - name: n8n
+#   system: true
+#   sudo_nopasswd: true
+#   sudo_commands:
+#     - /usr/bin/systemctl restart example.service
+#     - /usr/bin/systemctl is-active example.service
+
+- name: Install Sudo
+  ansible.builtin.apt:
+    name: sudo
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: users_accounts | length > 0
+
+- name: Configure Passwordless Sudo
+  ansible.builtin.template:
+    src: sudoers.j2
+    dest: "/etc/sudoers.d/90-ansible-{{ item.name }}"
+    owner: root
+    group: root
+    mode: '0440'
+    validate: /usr/sbin/visudo -cf %s
+  loop: "{{ users_accounts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when:
+    - item.state | default('present') == 'present'
+    - item.sudo_nopasswd | default(false)
+  no_log: true
+
+- name: Remove Unneeded Passwordless Sudo Configuration
+  ansible.builtin.file:
+    path: "/etc/sudoers.d/90-ansible-{{ item.name }}"
+    state: absent
+  loop: "{{ users_accounts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: >-
+    item.state | default('present') == 'absent'
+    or not (item.sudo_nopasswd | default(false))
+  no_log: true

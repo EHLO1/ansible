@@ -1,0 +1,61 @@
+---
+- name: Validate User and Group Names Are Unique
+  ansible.builtin.assert:
+    that:
+      - >-
+        users_accounts | map(attribute='name') | unique | length
+        == users_accounts | length
+      - >-
+        users_groups | map(attribute='name') | unique | length
+        == users_groups | length
+    quiet: true
+
+- name: Validate User Account Attributes
+  ansible.builtin.assert:
+    that:
+      - item.name is match('^[a-z_][a-z0-9_-]*$')
+      - item.name != 'root'
+      - item.state | default('present') in ['present', 'absent']
+      - item.uid is not defined or item.uid | int > 0
+      - item.sudo_commands is not defined or item.sudo_commands | length > 0
+    quiet: true
+  loop: "{{ users_accounts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+- name: Validate Group Attributes
+  ansible.builtin.assert:
+    that:
+      - item.name is match('^[a-z_][a-z0-9_-]*$')
+      - item.name != 'root'
+      - item.state | default('present') in ['present', 'absent']
+      - item.gid is not defined or item.gid | int > 0
+    quiet: true
+  loop: "{{ users_groups }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Retrieve Existing User Accounts
+  ansible.builtin.getent:
+    database: passwd
+
+- name: Verify Requested UIDs Are Available
+  ansible.builtin.assert:
+    that:
+      - >-
+        ansible_facts.getent_passwd
+        | dict2items
+        | rejectattr('key', 'equalto', item.name)
+        | selectattr('value.1', 'equalto', item.uid | string)
+        | list
+        | length == 0
+    fail_msg: "UID {{ item.uid }} is already assigned to another account."
+    quiet: true
+  loop: "{{ users_accounts }}"
+  when:
+    - item.uid is defined
+    - item.state | default('present') == 'present'
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true

@@ -1,0 +1,25 @@
+---
+# Example: Delete User Account
+# users_accounts:
+#   - name: oldiebutagoodie
+#     state: absent
+
+- name: Remove Decommissioned User Accounts
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    state: absent
+    remove: "{{ item.remove_home | default(false) }}"
+  loop: "{{ users_accounts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.state | default('present') == 'absent'
+  no_log: true
+
+- name: Remove Decommissioned Groups
+  ansible.builtin.group:
+    name: "{{ item.name }}"
+    state: absent
+  loop: "{{ users_groups }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.state | default('present') == 'absent'

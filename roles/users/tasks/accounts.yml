@@ -1,0 +1,23 @@
+---
+- name: Ensure User Accounts Exist
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    uid: "{{ item.uid | default(omit) }}"
+    group: "{{ item.group | default(omit) }}"
+    groups: "{{ item.groups | default(omit) }}"
+    append: >-
+      {{ (item.append | default(true))
+         if item.groups is defined else omit }}
+    system: "{{ item.system | default(false) }}"
+    comment: "{{ item.comment | default(omit) }}"
+    shell: "{{ item.shell | default(omit) }}"
+    home: "{{ item.home | default(omit) }}"
+    create_home: "{{ item.create_home | default(true) }}"
+    password: "{{ item.password_hash | default(omit) }}"
+    password_lock: "{{ item.password_lock | default(omit) }}"
+    state: present
+  loop: "{{ users_accounts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.state | default('present') == 'present'
+  no_log: true

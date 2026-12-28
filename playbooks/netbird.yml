@@ -5,6 +5,23 @@
   become: true
 
   vars:
+    users_groups:
+      - name: deploy
+        gid: 1000
+      - name: sshusers
+
+    users_accounts:
+      - name: deploy
+        uid: 1000
+        group: deploy
+        groups:
+          - sudo
+          - sshusers
+        shell: /bin/bash
+        password_hash: "{{ lookup('ansible.builtin.env', 'NETBIRD_DEPLOY_PASSWORD_HASH'), default=undef() }}"
+        authorized_keys:
+          - "{{ lookup('ansible.builtin.env', 'NETBIRD_DEPLOY_SSH_KEY'), default=undef() }}"
+
     ssh_port: 11022
 
     ssh_allow_groups:
