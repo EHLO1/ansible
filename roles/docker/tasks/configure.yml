@@ -1,0 +1,31 @@
+---
+- name: Ensure Docker Configuration Directory Exists
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Configure Docker Daemon
+  ansible.builtin.copy:
+    content: "{{ docker_daemon_config | to_nice_json }}\n"
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: '0644'
+    validate: /usr/bin/dockerd --validate --config-file %s
+  when: docker_daemon_config | length > 0
+  notify: Restart Docker
+
+- name: Ensure Containerd is Running and Persists Reboots
+  ansible.builtin.systemd_service:
+    name: containerd.service
+    state: started
+    enabled: true
+
+- name: Ensure Docker is Running and Persists Reboots
+  ansible.builtin.systemd_service:
+    name: docker.service
+    state: started
+    enabled: true

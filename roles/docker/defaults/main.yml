@@ -1,4 +1,5 @@
 ---
+# Docker Packages
 docker_packages:
   - docker-ce
   - docker-ce-cli
@@ -6,8 +7,8 @@ docker_packages:
   - docker-buildx-plugin
   - docker-compose-plugin
 
-# apt suite for Docker's repo. Defaults to the host's release codename
-# (noble, resolute, ...). For a brand-new Ubuntu release that Docker hasn't
-# published packages for yet, override this to the latest codename Docker
-# does ship, e.g.:  docker_apt_suite: noble
-docker_apt_suite: "{{ ansible_distribution_release }}"
+# Docker Repository
+docker_repository_channel: stable
+
+# Docker Daemon Configuration
+docker_daemon_config: {}

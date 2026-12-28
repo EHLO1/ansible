@@ -52,6 +52,8 @@
     - firewalld
     - ssh
     - docker
+    - crowdsec
+    - crowdsec_overlay
     - komodo_periphery
     - beszel_agent
     - zerobyte_agent
