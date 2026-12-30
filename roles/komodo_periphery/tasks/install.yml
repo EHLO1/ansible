@@ -1,0 +1,58 @@
+---
+- name: Get Current Hostname
+  ansible.builtin.command: hostname
+  changed_when: false
+  check_mode: false
+  register: kp_hostname
+
+- name: Require Onboarding Information for New Enrollments
+  ansible.builtin.assert:
+    that:
+      - komodo_periphery_core_address | default('') | trim | length > 0
+      - komodo_periphery_onboarding_key | default('') | trim | length > 0
+      - komodo_periphery_connect_as | default(kp_hostname.stdout) | trim | length > 0
+  no_log: true
+  when: kp_new
+
+- name: Report Planned Installation
+  ansible.builtin.debug:
+    msg: "Periphery {{ kp_current | default('absent', true) }} -> {{ kp_target }}. New config: {{ kp_new }}"
+  changed_when: ansible_check_mode
+
+- name: Install Komodo Periphery
+  when: not ansible_check_mode
+  block:
+    - name: Create Temporary Workspace
+      ansible.builtin.tempfile:
+        state: directory
+      register: kp_tmp
+
+    - name: Get Komodo Periphery Setup Script
+      ansible.builtin.get_url:
+        url: "{{ komodo_periphery_installer_url }}"
+        dest: "{{ kp_tmp.path }}/setup.py"
+        mode: '0600'
+        checksum: "{{ komodo_periphery_installer_checksum | default(omit, true) }}"
+
+    - name: For New Enrollments, Add Onboarding Information
+      ansible.builtin.command:
+        argv: >-
+          {{ ['/usr/bin/python3', kp_tmp.path + '/setup.py', '--version', 'v' + kp_target]
+             + (['--core-address', komodo_periphery_core_address,
+                 '--connect-as', komodo_periphery_connect_as | default(kp_hostname.stdout)]
+                if kp_new else []) }}
+        expand_argument_vars: false
+      environment: "{{ {'PERIPHERY_ONBOARDING_KEY': komodo_periphery_onboarding_key} if kp_new else {} }}"
+      no_log: "{{ kp_new }}"
+
+    - name: Verify Installation
+      ansible.builtin.command: /usr/local/bin/periphery --version
+      register: kp_after
+      changed_when: false
+      failed_when: kp_after.rc != 0 or (kp_after.stdout | regex_search('[0-9]+[.][0-9]+[.][0-9]+')) != kp_target
+  always:
+    - name: Remove Temporary Workspace
+      ansible.builtin.file:
+        path: "{{ kp_tmp.path }}"
+        state: absent
+      when: kp_tmp.path is defined

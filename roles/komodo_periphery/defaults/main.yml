@@ -1,0 +1,9 @@
+---
+# Version Management
+komodo_periphery_version: ""
+komodo_periphery_track_latest: false
+
+# Installation
+komodo_periphery_installer_url: https://raw.githubusercontent.com/moghtech/komodo/main/scripts/setup-periphery.py
+
+komodo_periphery_installer_checksum: ""

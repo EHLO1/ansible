@@ -1,0 +1,77 @@
+---
+- name: Ensure Prerequisites Are Installed
+  ansible.builtin.apt:
+    name: 
+      - ca-certificates
+      - python3
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Inspect Any Current Installation
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    get_checksum: false
+  loop:
+    - /usr/local/bin/periphery
+    - /etc/komodo/periphery.config.toml
+    - /etc/systemd/system/periphery.service
+  register: kp_files
+
+- name: Identify New Enrollment or Broken Install
+  ansible.builtin.set_fact:
+    kp_new: "{{ not kp_files.results[1].stat.exists }}"
+    kp_missing: "{{ not kp_files.results[0].stat.exists or not kp_files.results[2].stat.exists }}"
+
+- name: Get Installed Komodo Periphery Version
+  ansible.builtin.command: /usr/local/bin/periphery --version
+  register: kp_version_output
+  when: kp_files.results[0].stat.exists
+  changed_when: false
+  check_mode: false
+
+- name: Format Version Number for Next Tasks
+  ansible.builtin.set_fact:
+    kp_current: >-
+      {{ (kp_version_output.stdout | default('') | regex_search('[0-9]+[.][0-9]+[.][0-9]+')) | default('', true) }}
+
+- name: Validate Stable Release Selection
+  ansible.builtin.assert:
+    that:
+      - not kp_files.results[0].stat.exists or kp_current | length > 0
+      - komodo_periphery_version == '' or komodo_periphery_version is match('^v?[0-9]+[.][0-9]+[.][0-9]+$')
+      - not (komodo_periphery_version and komodo_periphery_track_latest | bool)
+    fail_msg: Use either a stable release tag or tracking. Check periphery --version.
+
+- name: Get Current Stable Release Version
+  ansible.builtin.uri:
+    url: https://api.github.com/repos/moghtech/komodo/releases/latest
+    headers:
+      Accept: application/vnd.github+json
+    timeout: 20
+  register: kp_release
+  check_mode: false
+  when: komodo_periphery_version == '' and (kp_current == '' or komodo_periphery_track_latest | bool)
+
+- name: Select Target Version
+  ansible.builtin.set_fact:
+    kp_target: >-
+      {{ (komodo_periphery_version or kp_release.json.tag_name | default(kp_current)) | regex_replace('^v', '') }}
+
+- name: Check Install Version Against Available Version 
+  ansible.builtin.assert:
+    that:
+      - kp_target is match('^[0-9]+[.][0-9]+[.][0-9]+$')
+      - kp_current == '' or kp_target is version(kp_current, '>=', version_type='semver')
+    fail_msg: "Review the target {{ kp_target }} and installed version {{ kp_current }}."
+
+- name: Install Available Version
+  ansible.builtin.include_tasks: install.yml
+  when: kp_new or kp_missing or kp_current != kp_target
+
+- name: Enable Periphery and Ensure it Persists Reboots
+  ansible.builtin.systemd_service:
+    name: periphery.service
+    enabled: true
+    state: started
+  when: not ansible_check_mode
