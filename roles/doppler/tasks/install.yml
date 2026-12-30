@@ -1,0 +1,38 @@
+---
+- name: Validate Supported Operating System
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['distribution'] in ['Ubuntu', 'Debian']
+    fail_msg: Doppler CLI installation requires Ubuntu or Debian.
+    quiet: true
+
+- name: Install Doppler Repository Dependencies
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - python3-debian
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Configure Doppler APT Repository
+  ansible.builtin.deb822_repository:
+    name: doppler
+    types:
+      - deb
+    uris:
+      - "https://packages.doppler.com/public/cli/deb/debian"
+    suites:
+      - "any-version"
+    components:
+      - "main"
+    signed_by: "https://packages.doppler.com/public/cli/gpg.DE2A7741A397C129.key"
+    enabled: true
+    state: present
+  register: doppler_repository
+
+- name: Install Doppler CLI
+  ansible.builtin.apt:
+    name: doppler
+    state: present
+    update_cache: "{{ doppler_repository.changed }}"
