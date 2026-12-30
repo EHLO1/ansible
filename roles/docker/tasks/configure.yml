@@ -29,3 +29,11 @@
     name: docker.service
     state: started
     enabled: true
+
+- name: Ensure Docker App Data Directory Exists
+  ansible.builtin.file:
+    path: /srv/docker
+    state: directory
+    owner: 1000
+    group: 1000
+    mode: '2775'
