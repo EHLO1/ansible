@@ -1,0 +1,31 @@
+---
+- name: Install Beszel Agent
+  block:
+    - name: Create Temporary Workspace
+      ansible.builtin.tempfile:
+        state: directory
+      register: ba_tmp
+
+    - name: Get Beszel Agent Setup Script
+      ansible.builtin.get_url:
+        url: "{{ beszel_agent_installer_url }}"
+        dest: "{{ ba_tmp.path }}/install.sh"
+        mode: '0600'
+        checksum: "{{ beszel_agent_installer_checksum | default(omit, true) }}"
+
+    - name: Run the Beszel Agent Setup Script
+      ansible.builtin.command:
+        argv:
+          - /bin/sh
+          - "{{ ba_tmp.path }}/install.sh"
+          - -k
+          - "{{ beszel_agent_ssh_pubkey }}"
+          - "--auto-update={{ 'true' if beszel_agent_auto_update else 'false' }}"
+        expand_argument_vars: false
+      no_log: true
+  always:
+    - name: Remove Temporary Workspace
+      ansible.builtin.file:
+        path: "{{ ba_tmp.path }}"
+        state: absent
+      when: ba_tmp.path is defined

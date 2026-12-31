@@ -1,0 +1,4 @@
+---
+beszel_agent_installer_url: https://get.beszel.dev
+beszel_agent_installer_checksum: ""
+beszel_agent_auto_update: true
